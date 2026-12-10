@@ -1,53 +1,27 @@
 # ECS160 HW1
 
-## Part A
+## Part A: Configuration (Singleton)
 
-Java: private constructor, getInstance() creates the object the first time you call it.
+There is only ever one `Configuration` object, and you get it with `getInstance()` / `get_instance()`.
 
-C++: static local variable in getInstance() (Meyers singleton).
+- **Java:** the constructor is private, so `getInstance()` is the only way to get the object.
+- **C++:** `getInstance()` returns a static object. Copying and assigning are deleted, so no one can make a second copy.
+- **Python:** the object is stored in `__instance`, and `Configuration()` always returns that same object.
 
-Python: keep the one instance in `__instance`. Double underscore so the name gets mangled.
+Python can't fully enforce a singleton because it has no private constructors or fields. Someone could still reset `_Configuration__instance` and make a new object.
 
-### Copy constructor / assignment (C++)
+## Part B: Logging (Decorator)
 
-Yeah they break it. If I leave them, I can do
-Configuration c = Configuration::getInstance();
-and now there are two. Assignment would also copy the data around. I deleted copy ctor, assignment, and the move ones too.
+Every call to a `User` method prints a `[LOG]` line first.
 
-### Why python isn't a real singleton
+- **Java:** `LoggingUser` wraps any `User` and prints the log line before calling the real method. `AdminUser` is unchanged.
+- **Python:** the `@log` decorator is added to each `AdminUser` method.
 
-There's no private in python.
+The downside of Python's `@log` syntax: it's fixed when the class is written. It logs every `AdminUser`, you have to edit the class to add it, and you can't turn it on for just one object the way a wrapper class can.
 
-You can still do Configuration._Configuration__instance = None and then make another one.
-Configuration() still works, I just made __new__ hand back the same object. Defaults are in __initialize because if I put them in __init__ they get reset every time someone calls Configuration().
-object.__new__(Configuration) bypasses my __new__.
-copy and pickle can also clone it.
+## Part C: Evaluator (Visitor)
 
-Java and C++ can actually enforce this. Python can't.
+`Evaluator` walks the tree and computes the answer.
 
-## Part B
-
-Java LoggingUser wraps a User and logs before calling the real method. AdminUser is the same as before.
-
-Python I just put @log on the AdminUser methods. functools.wraps so the name stays the same in the print.
-
-### @decorator vs writing a wrapper class
-
-They're not the same thing. @log happens when the class is defined.
-
-You can't log only one instance.
-You have to edit AdminUser.
-You can't stack Logging(Caching(x)) at runtime.
-If you add a method and forget @log it just won't log.
-The wrapper makes stack traces a little weirder.
-
-## Part C
-
-Each node has accept() which calls visitor.visit(this). Evaluator implements the visitor and does the math.
-
-New operations = new visitor class, don't have to touch Add/Sub/etc.
-
-If I added Mod:
-Mod needs accept
-accept needs visit(Mod) on the interface
-then Evaluator won't compile until I write visit(Mod)
+- **Java:** each node has `accept()`, which calls the matching `visit()` method in `Evaluator`. New operations are new visitor classes, so the node classes don't change. If a new node like `Mod` is added, the code won't compile until `Evaluator` handles it.
+- **Rust (extra credit):** `eval()` uses a `match` on every kind of node. If a new node like `Mod` is added, the code won't compile until `eval()` handles it.
